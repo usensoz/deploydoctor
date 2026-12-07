@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security reporting
+    url: https://github.com/usensoz/deploydoctor/security/advisories/new
+    about: Submit sensitive vulnerability details privately.

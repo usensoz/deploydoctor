@@ -1,0 +1,25 @@
+name: Bug report
+description: Report an unexpected result, crash, or regression.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: DeployDoctor version and platform
+      placeholder: v0.1.0 on Linux x64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal sanitized command and configuration.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results
+      description: Include relevant diagnostic codes. Remove sensitive data and infrastructure identifiers before sharing.
+    validations:
+      required: true

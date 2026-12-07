@@ -1,0 +1,9 @@
+/dist/
+/deploydoctor
+/deploydoctor.exe
+/deploydoctor.yaml
+/.env
+/.env.*
+!/.env.example
+*.test
+*.prof

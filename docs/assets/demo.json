@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0",
+  "findings": [
+    {
+      "code": "NET001",
+      "severity": "fail",
+      "title": "Application port is occupied",
+      "evidence": [
+        "TCP 36197: 1 occupied, 1 bindable, 0 inconclusive address families. Visible listener PIDs: 29."
+      ],
+      "probable_cause": "A socket already occupies at least one address family.",
+      "recommended_resolution": "Inspect the existing listener and change the application port or its bind address.",
+      "confidence": "confirmed"
+    },
+    {
+      "code": "NET005",
+      "severity": "pass",
+      "target": "endpoint[1]",
+      "title": "HTTP endpoint healthy",
+      "evidence": [
+        "HTTP status 204."
+      ],
+      "probable_cause": "",
+      "recommended_resolution": "",
+      "confidence": "confirmed"
+    },
+    {
+      "code": "NET005",
+      "severity": "fail",
+      "target": "endpoint[2]",
+      "title": "HTTP endpoint returned an unhealthy status",
+      "evidence": [
+        "HTTP status 503."
+      ],
+      "probable_cause": "The endpoint may be unavailable or require a different URL or authentication.",
+      "recommended_resolution": "Inspect application logs and the health endpoint configuration.",
+      "confidence": "confirmed"
+    }
+  ],
+  "root_causes": [
+    {
+      "code": "ROOT001",
+      "severity": "warn",
+      "title": "Local HTTP failure and an occupied application port",
+      "evidence": [
+        "NET001 — TCP 36197: 1 occupied, 1 bindable, 0 inconclusive address families. Visible listener PIDs: 29.",
+        "NET005 (endpoint[2]) — HTTP status 503."
+      ],
+      "probable_cause": "A competing socket may prevent the application from binding its port or route the request to a different server.",
+      "recommended_resolution": "Check the listener PID against the intended service and review the application's bind configuration.",
+      "confidence": "suspected_medium"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 2,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "complete": true
+}

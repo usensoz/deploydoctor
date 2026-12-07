@@ -1,0 +1,56 @@
+# Copy into the directory being scanned. Review all targets before using --allow-network.
+timeout: 5s
+scan_timeout: 30s
+workers: 6
+
+runtime:
+  node: ">=20 <25"
+  # python: ">=3.11 <4"
+  # java: ">=17"
+  # go: ">=1.25"
+  # dotnet: ">=8 <11"
+
+# Optional executable name, without command-line arguments.
+process: node
+
+ports:
+  - port: 3000
+    expect: listening
+  - port: 8080
+    expect: free
+
+dns: [localhost]
+tcp: ["127.0.0.1:3000", "[::1]:3000"]
+endpoints:
+  - url: http://127.0.0.1:3000/health
+  # A redirect is checked without following its Location.
+  # - url: http://app.example.test/
+  #   redirect_https: true
+tls: ["localhost:443"]
+
+required_env: [APP_PORT, DATABASE_URL]
+
+# Connection targets come from exported process variables, not from dotenv values.
+# Use host:port for TCP only or a documented TLS URL for authenticated probes.
+databases:
+  - kind: postgres
+    target_env: DEPLOYDOCTOR_POSTGRES
+  - kind: mysql
+    target_env: DEPLOYDOCTOR_MYSQL
+  - kind: redis
+    target_env: DEPLOYDOCTOR_REDIS
+  - kind: sqlite
+    target_env: DEPLOYDOCTOR_SQLITE_PATH
+
+smtp:
+  - address: "localhost:587"
+    mode: starttls
+    # username_env: DEPLOYDOCTOR_SMTP_USERNAME
+    # password_env: DEPLOYDOCTOR_SMTP_PASSWORD
+  # - address: "localhost:465"
+  #   mode: tls
+
+docker: true
+# An empty enabled list means all applicable categories.
+enabled: []
+disabled: []

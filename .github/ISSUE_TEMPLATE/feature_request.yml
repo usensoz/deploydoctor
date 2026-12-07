@@ -1,0 +1,16 @@
+name: Feature request
+description: Propose a diagnostic or workflow improvement.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Deployment problem
+      description: Describe what you are trying to diagnose and what evidence is available.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behavior
+      description: Include the expected diagnostic outcome and platforms if known.
