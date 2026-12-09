@@ -125,3 +125,7 @@ Add manifest-derived runtime requirements, application-scoped dependencies, fine
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and contribution guidelines.
 
 Created by [Umut Şensöz](https://zelrah.dev/). [MIT license](LICENSE).
+
+## Support
+
+If you find my work useful, you can support the continued development of this project on [Buy Me a Coffee](https://buymeacoffee.com/usensoz).
