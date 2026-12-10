@@ -1,0 +1,8 @@
+deploydoctor:
+  image: golang:1.27.5
+  script:
+    - go build -o /tmp/deploydoctor ./cmd/deploydoctor
+    - PATH="/tmp:$PATH" sh examples/ci/check.sh . > findings.sarif
+  artifacts:
+    when: always
+    paths: [findings.sarif]

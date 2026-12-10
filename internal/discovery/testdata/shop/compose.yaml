@@ -1,0 +1,9 @@
+services:
+  api:
+    depends_on: [cache]
+    environment:
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      TOKEN: private-fixture-text
+    ports: ["127.0.0.1:8080:80"]
+  cache:
+    image: redis:7

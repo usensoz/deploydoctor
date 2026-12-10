@@ -17,3 +17,20 @@
 ## Resource controls
 
 Project text and Git index reads are capped. Runtime subprocess output is bounded. HTTP does not retain body content, follow redirects or use persistent connections. Docker and SMTP cap response input. Platform process tables are best-effort snapshots and can be incomplete. The worker pool passes cancellation through context-aware operations and waits for those workers before emitting a report. Native filesystem and platform calls are subject to kernel behavior.
+
+## Investigation modules
+
+The CLI invokes the same bounded scan engine for reports, CI, monitoring and baselines. A report consumer receives the typed result before any terminal formatting. Original command names, JSON schema and exit semantics remain supported.
+
+| Package | Responsibility |
+| --- | --- |
+| discovery | Rooted manifest inspection, facts, directed graph and declaration audit |
+| rules | Probe correlation, competing explanations and verification steps |
+| history | Snapshots, bounded recordings, cross-process leases and deterministic comparisons |
+| dashboard | Embedded assets, shared publication feed and loopback HTTP boundary |
+| logs | Bounded token classification and timestamp summaries |
+| bundle | Typed projections, fixed-member archives and SHA-256 validation |
+| plugin | Capability/version validation, registration identity and bounded subprocess I/O |
+| report | Existing scan output plus offline HTML, Markdown and SARIF |
+
+The recorder appends synchronized records. Replay consumes those records without invoking the scheduler. A dashboard stores only bounded in-memory history and previews persisted observations. Static discovery and log inspection never execute project content.

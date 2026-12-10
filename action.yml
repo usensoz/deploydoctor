@@ -1,0 +1,17 @@
+name: DeployDoctor local configuration check
+description: Run bounded environment diagnostics using a preinstalled DeployDoctor.
+inputs:
+  project:
+    description: Project directory
+    default: .
+  fail-on:
+    description: Threshold (error or warning)
+    default: error
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DD_PROJECT: ${{ inputs.project }}
+        DD_THRESHOLD: ${{ inputs.fail-on }}
+      run: deploydoctor ci --path "$DD_PROJECT" --only env --fail-on "$DD_THRESHOLD" --format sarif

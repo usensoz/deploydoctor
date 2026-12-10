@@ -37,7 +37,8 @@ type dockerContainer struct {
 	}
 }
 type dockerState struct {
-	State struct {
+	RestartCount *int
+	State        struct {
 		Status   string
 		ExitCode int
 		Health   *struct{ Status string }
@@ -71,6 +72,12 @@ func (i Inputs) Docker(ctx context.Context) []d.Finding {
 		}
 		matched++
 		state, findings := i.inspectContainer(ctx, client, container)
+		service := container.Labels["com.docker.compose.service"]
+		if containerLabel.MatchString(service) {
+			for k := range findings {
+				findings[k].Target = "service:" + service
+			}
+		}
 		out = append(out, findings...)
 		if state == "running" {
 			for _, port := range container.Ports {
@@ -150,6 +157,9 @@ func (i Inputs) inspectContainer(ctx context.Context, client *http.Client, conta
 		sev = d.Fail
 	}
 	findings := one(d.New("DKR003", sev, "Compose container is not ready", evidence, "The container may be starting, stopped or failing its health check.", "Inspect the relevant service startup and health checks."))
+	if status == "restarting" && details.RestartCount != nil && *details.RestartCount >= 2 {
+		findings = append(findings, d.New("DKR006", d.Warn, "Container is restarting after repeated restarts", fmt.Sprintf("Docker reports restarting state and %d cumulative restarts.", *details.RestartCount), "An ongoing startup failure may be triggering the restart policy.", "Inspect the same container's recent transitions and restart policy."))
+	}
 	logs, err := dockerGet(ctx, client, path+"/logs?stdout=1&stderr=1&tail=20", 32*1024)
 	if err != nil {
 		return status, findings

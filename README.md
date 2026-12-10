@@ -1,12 +1,14 @@
 # DeployDoctor
 
-**Find out why your deployment is failing.**
+**Don't just detect failures. Understand them.**
 
 DeployDoctor checks your machine and explicitly configured targets, then connects related failures into likely causes you can verify. It runs locally on Windows, Linux and macOS.
 
-![DeployDoctor terminal capture of a real loopback health check and TCP port conflict](docs/assets/demo.png)
+A deployment can recover before you get to the server. Record a bounded incident while the problem is happening, then replay the observations offline or compare them with a known baseline.
 
-The scan above ran against a local fixture with an occupied port and an HTTP 503 health route. [Terminal recording](docs/assets/demo.cast) · [JSON from the same fixture](docs/assets/demo.json)
+![DeployDoctor dashboard showing a missing environment declaration in a local fixture](docs/assets/investigation.png)
+
+The dashboard capture comes from a running binary. The fixture declared an expected variable and had no matching dotenv entry. The original [terminal recording](docs/assets/demo.cast) and [loopback report](docs/assets/demo.json) show a separate occupied-port incident.
 
 ## Install
 
@@ -37,6 +39,21 @@ deploydoctor help
 ```
 
 A default scan inspects the selected project and local system. To authorize DNS, TCP, HTTP, TLS, database or SMTP targets from `deploydoctor.yaml`, review the file and pass `--allow-network`. The standalone DNS and TLS commands accept one explicit target directly.
+
+## Investigate a deployment
+
+```sh
+deploydoctor inspect --path ./project --json
+deploydoctor graph --path ./project --format mermaid
+deploydoctor baseline create --path ./project before
+deploydoctor incident record --path ./project --interval 10s --duration 5m
+deploydoctor incident list --path ./project
+deploydoctor incident replay --path ./project INCIDENT_ID
+deploydoctor diagnose --path ./project --baseline before --json
+deploydoctor dashboard --path ./project
+```
+
+The recorder prints its ID immediately. Ctrl-C finalizes it. On another machine, use a selected evidence bundle for portable inspection. For budgets, syntax, schemas and protocol details see the [investigation reference](docs/investigation.md) and [plugin guide](docs/plugins.md).
 
 ## Diagnostics
 
@@ -109,16 +126,16 @@ DeployDoctor uses no AI APIs, telemetry or registration. It reads deployment sta
 ## Known limitations
 
 - Port availability is a point-in-time check. Owning PIDs are best-effort, and process visibility depends on host permissions and OS limits. RAM reports the host metric and may differ from a container's quota.
-- Runtime constraints compare up to three numeric version components. Configure them explicitly. DeployDoctor does not infer constraints from project manifests or check OS support against vendor compatibility matrices.
+- Runtime constraints compare up to three numeric version components. Explicit configuration takes priority. With `scan --auto`, unambiguous root manifest constraints can supply missing runtime requirements. Vendor support matrices and dynamic build logic are outside the current scope.
 - HTTP treats 2xx as healthy, 3xx as a warning outside redirect checks and 4xx/5xx as failures. It does not follow redirects, use proxy settings or evaluate response bodies. Standard CA trust is required.
 - The dotenv check supports single-line declarations and does not expand or load them. Git inspection supports standard Git indexes with checksums. Linked worktrees, split and sparse indexes and oversized indexes may be skipped.
 - Host-and-port database targets validate TCP only. SQLite inspects the file header without opening a SQL connection or checking integrity. Authenticated PostgreSQL, MySQL and Redis require verified TLS. SMTP only supports optional AUTH PLAIN.
 - Docker validates a static subset of local Compose files. It does not merge profiles or override files, load nested env files, or contact remote Docker contexts. The log check reports only predefined indicators. Rootless sockets and nonstandard Docker endpoints may be unavailable.
 - Correlation assumes one configured application process and considers loopback HTTP failures for application-startup rules. Verify the relationship with service logs.
 
-## Roadmap
+## Development status
 
-Add manifest-derived runtime requirements, application-scoped dependencies, finer address-specific port checks, deeper SQLite and Compose validation, and signed or notarized release artifacts.
+The investigation commands are available in the development branch. See the [implementation and verification record](docs/implementation.md) for tested platforms, measured workloads and remaining limitations.
 
 ## Contribute
 

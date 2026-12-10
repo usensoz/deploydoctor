@@ -39,8 +39,14 @@ func errorClass(err error) string {
 func (i Inputs) Port(ctx context.Context, p config.Port) []d.Finding {
 	port := strconv.Itoa(p.Number)
 	var busy, available, unknown int
-	for _, family := range []struct{ network, host string }{{"tcp4", "0.0.0.0"}, {"tcp6", "::"}} {
+	for _, family := range []struct{ network, host, loopback string }{{"tcp4", "0.0.0.0", "127.0.0.1"}, {"tcp6", "::", "::1"}} {
 		listener, err := i.Net.Listen(ctx, family.network, net.JoinHostPort(family.host, port))
+		// Some kernels allow a wildcard bind alongside an interface-specific
+		// listener. Check the concrete loopback address before declaring it free.
+		if err == nil {
+			listener.Close()
+			listener, err = i.Net.Listen(ctx, family.network, net.JoinHostPort(family.loopback, port))
+		}
 		switch {
 		case err == nil:
 			listener.Close()
@@ -128,7 +134,9 @@ func (i Inputs) HTTP(ctx context.Context, ep config.Endpoint) []d.Finding {
 	if err != nil {
 		return one(d.New("NET005", d.Fail, "HTTP request is invalid", "The request could not be constructed.", "The configured URL is invalid.", "Review the endpoint configuration."))
 	}
+	started := time.Now()
 	resp, err := client.Do(req)
+	elapsed := time.Since(started).Microseconds()
 	var result d.Finding
 	switch {
 	case err != nil:
@@ -163,6 +171,7 @@ func (i Inputs) HTTP(ctx context.Context, ep config.Endpoint) []d.Finding {
 		}
 		result = related(result, port, "local-http")
 	}
+	result.LatencyUS = &elapsed
 	return one(result)
 }
 

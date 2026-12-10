@@ -20,6 +20,7 @@ type Finding struct {
 	Cause      string   `json:"probable_cause"`
 	Resolution string   `json:"recommended_resolution"`
 	Confidence string   `json:"confidence"`
+	LatencyUS  *int64   `json:"latency_us,omitempty"`
 	Group      string   `json:"-"`
 	Kind       string   `json:"-"`
 }

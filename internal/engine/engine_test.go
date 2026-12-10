@@ -64,3 +64,14 @@ func TestTimeoutAndCancellation(t *testing.T) {
 		t.Fatalf("started a check after cancellation: %+v", got)
 	}
 }
+
+func BenchmarkScheduling(b *testing.B) {
+	tasks := make([]d.Check, 16)
+	for j := range tasks {
+		tasks[j] = d.Task{Name: "fixture", Probe: func(context.Context) []d.Finding { return nil }}
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		Run(b.Context(), tasks, 4, time.Second)
+	}
+}
