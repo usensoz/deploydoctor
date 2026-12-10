@@ -30,8 +30,16 @@ jobs:
       - run: go run ./cmd/deploydoctor version
       - if: runner.os == 'Linux'
         run: |
-          test -z "$(gofmt -l cmd internal)"
+          test -z "$(gofmt -l cmd internal examples/plugin)"
+          go build -o "$RUNNER_TEMP/deploydoctor" ./cmd/deploydoctor
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          PATH="$RUNNER_TEMP:$PATH" sh examples/ci/check.sh . > "$RUNNER_TEMP/findings.sarif"
           go test -run '^$' -bench '^BenchmarkLocalScan$' -benchmem ./internal/cli
+
+      - if: runner.os == 'Linux'
+        uses: ./
+        with:
+          project: internal/discovery/testdata/shop
 
   cross-compile:
     runs-on: ubuntu-latest

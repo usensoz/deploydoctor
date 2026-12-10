@@ -16,21 +16,39 @@ import (
 	"github.com/usensoz/deploydoctor/internal/checks"
 	"github.com/usensoz/deploydoctor/internal/config"
 	d "github.com/usensoz/deploydoctor/internal/diagnostics"
+	"github.com/usensoz/deploydoctor/internal/discovery"
 	"github.com/usensoz/deploydoctor/internal/engine"
 	"github.com/usensoz/deploydoctor/internal/platform"
 	"github.com/usensoz/deploydoctor/internal/report"
 	"github.com/usensoz/deploydoctor/internal/rules"
 )
 
-const usage = `DeployDoctor — Find out why your deployment is failing.
+const usage = `DeployDoctor — Don't just detect failures. Understand them.
 
 Usage:
-  deploydoctor scan [--path DIR] [--only LIST] [--timeout 5s]
+  deploydoctor inspect [--path DIR] [--json]
+  deploydoctor graph [--format json|dot|mermaid] [--affected ID]
+  deploydoctor init [--path DIR]
+  deploydoctor scan [--auto] [--path DIR] [--only LIST] [--timeout 5s]
                     [--allow-network] [--json] [--no-color]
   deploydoctor port [--timeout 5s] [--json] [--no-color] PORT
   deploydoctor dns  [--timeout 5s] [--json] [--no-color] HOST
   deploydoctor tls  [--timeout 5s] [--json] [--no-color] HOST[:PORT]
   deploydoctor explain CODE
+  deploydoctor diagnose [--json] [--log FILE] [--baseline NAME]
+  deploydoctor audit config|security|performance [--path DIR]
+  deploydoctor metrics [--json]
+  deploydoctor watch [--interval 10s] [--only LIST] [--samples N]
+  deploydoctor incident record|list|show|stop|replay|export|delete [OPTIONS] [ID]
+  deploydoctor baseline create|list|show|compare|delete [OPTIONS] [NAME] [OTHER]
+  deploydoctor diff REPORT_A REPORT_B
+  deploydoctor dashboard [--listen 127.0.0.1:0]
+  deploydoctor logs analyze FILE
+  deploydoctor bundle create REPORT NEW_ARCHIVE
+  deploydoctor bundle inspect|verify ARCHIVE
+  deploydoctor remediate
+  deploydoctor plugin list|validate|register|remove|run [OPTIONS] [NAME_OR_MANIFEST]
+  deploydoctor report|ci [--format terminal|json|markdown|html|sarif] [--only LIST]
   deploydoctor version
   deploydoctor help
 
@@ -52,6 +70,15 @@ func (f *outputFlags) bind(flags *flag.FlagSet) {
 }
 
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer, version string) int {
+	if len(args) > 0 {
+		switch args[0] {
+		case "diagnose", "remediate", "report", "ci", "watch", "incident", "baseline", "diff", "metrics", "audit", "dashboard", "logs", "bundle", "plugin":
+			return investigation(ctx, args, stdout, stderr, version)
+		}
+	}
+	return runScan(ctx, args, stdout, stderr, version, nil)
+}
+func runScan(ctx context.Context, args []string, stdout, stderr io.Writer, version string, consume func(report.Report) int) int {
 	if len(args) == 0 || (len(args) == 1 && slices.Contains([]string{"help", "-h", "--help"}, args[0])) {
 		if _, err := io.WriteString(stdout, usage); err != nil {
 			return 3
@@ -61,6 +88,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, version s
 	cmd := args[0]
 	args = args[1:]
 	switch cmd {
+	case "inspect", "graph", "init":
+		return projectCommand(ctx, cmd, args, stdout, stderr)
 	case "version":
 		if len(args) != 0 {
 			return problem(stderr, "version takes no arguments")
@@ -91,9 +120,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, version s
 	var f outputFlags
 	f.bind(flags)
 	var project, only string
-	var allowNetwork bool
+	var allowNetwork, auto bool
+	discoveryComplete := true
 	var target string
 	if cmd == "scan" {
+		flags.BoolVar(&auto, "auto", false, "infer root runtime constraints")
 		flags.StringVar(&project, "path", ".", "project directory")
 		flags.StringVar(&only, "only", "", "comma-separated categories")
 		flags.BoolVar(&allowNetwork, "allow-network", false, "authorize configured network targets")
@@ -137,6 +168,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, version s
 		c, err = config.Load(root)
 		if err != nil {
 			return problem(stderr, err.Error())
+		}
+		if auto {
+			inv := discovery.Inspect(ctx, root)
+			c = inv.Suggested(c)
+			discoveryComplete = inv.Complete
 		}
 		categories, ok := parseOnly(only)
 		if !ok {
@@ -187,13 +223,16 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, version s
 	scan, cancel := context.WithTimeout(ctx, c.ScanTimeout)
 	defer cancel()
 	findings := engine.Run(scan, tasks, c.Workers, c.Timeout)
-	complete := scan.Err() == nil
+	complete := scan.Err() == nil && discoveryComplete
 	for _, finding := range findings {
 		if finding.Code == "SYS000" {
 			complete = false
 		}
 	}
 	r := report.New(version, findings, rules.Correlate(findings), complete)
+	if consume != nil {
+		return consume(r)
+	}
 	color, restore := terminalColor(stdout, f.noColor || f.json)
 	defer restore()
 	if err := r.Write(stdout, f.json, color); err != nil {

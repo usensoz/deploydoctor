@@ -71,6 +71,12 @@ func (i Inputs) Docker(ctx context.Context) []d.Finding {
 		}
 		matched++
 		state, findings := i.inspectContainer(ctx, client, container)
+		service := container.Labels["com.docker.compose.service"]
+		if containerLabel.MatchString(service) {
+			for k := range findings {
+				findings[k].Target = "service:" + service
+			}
+		}
 		out = append(out, findings...)
 		if state == "running" {
 			for _, port := range container.Ports {

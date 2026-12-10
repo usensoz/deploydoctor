@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased · 0.2.0 development
+
+- Add manifest discovery, graph rendering, local configuration and security audits.
+- Add foreground incident recording, offline replay, named baselines and monitoring.
+- Add explainable incident hypotheses, authorized log analysis and advisory remediation.
+- Add the embedded loopback dashboard, evidence bundles, local plugin protocol, SARIF and CI integration.
+- Package a per-binary SBOM and configure release provenance.
+
+
 ## 0.1.0
 
 - Added parallel local system, process, runtime, dotenv and Git index checks.

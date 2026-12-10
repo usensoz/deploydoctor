@@ -128,7 +128,9 @@ func (i Inputs) HTTP(ctx context.Context, ep config.Endpoint) []d.Finding {
 	if err != nil {
 		return one(d.New("NET005", d.Fail, "HTTP request is invalid", "The request could not be constructed.", "The configured URL is invalid.", "Review the endpoint configuration."))
 	}
+	started := time.Now()
 	resp, err := client.Do(req)
+	elapsed := time.Since(started).Microseconds()
 	var result d.Finding
 	switch {
 	case err != nil:
@@ -163,6 +165,7 @@ func (i Inputs) HTTP(ctx context.Context, ep config.Endpoint) []d.Finding {
 		}
 		result = related(result, port, "local-http")
 	}
+	result.LatencyUS = &elapsed
 	return one(result)
 }
 

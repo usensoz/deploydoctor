@@ -15,3 +15,7 @@ Diagnostics read project files beneath an OS-backed root, limit input sizes and 
 HTTP requests use GET, ignore proxy environment variables and do not follow redirects. Use a health route designed for reads. Port checks briefly bind local TCP sockets or attempt a loopback connection to a configured listening port. The program uses no elevated access. Docker inspection uses read-only Engine requests over the local socket or pipe. SMTP never sends mail. Passwords and tokens stay out of reports. Raw network errors, file contents, URLs and container logs are withheld, while numeric PIDs, ports and status codes can appear. Review reports before sharing operational metadata.
 
 Further restrictions are described in the [README](README.md).
+
+## Local investigation data
+
+Trust the current OS account, plugin source and per-user state directory. Keep exported files private according to your own retention policy. Only explicit recording/baseline/registration/export commands persist investigations. Selected bundle projections omit unstructured text. Plugins execute on explicit request with the same privileges as DeployDoctor. A version handshake, output budget and binary digest reduce accidental misuse but cannot confine hostile code. See the [dashboard, data privacy and archive threat model](docs/investigation.md) and [plugin protocol](docs/plugins.md).

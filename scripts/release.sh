@@ -45,11 +45,12 @@ build_target() {
   mkdir -p "$destination"
   cp "$stage/"* "$destination/"
   GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false -ldflags "$flags" -o "$destination/$binary" ./cmd/deploydoctor
+  python3 scripts/sbom.py "$destination/$binary" "$target" "$version" "$destination/sbom.cdx.json"
   local archive="deploydoctor-${version}-${display}-${arch}"
   if [[ "$os" == windows ]]; then
-    (cd "$destination" && zip -q "$out/$archive.zip" "$binary" LICENSE THIRD_PARTY_NOTICES.txt)
+    (cd "$destination" && zip -q "$out/$archive.zip" "$binary" LICENSE THIRD_PARTY_NOTICES.txt sbom.cdx.json)
   else
-    tar -C "$destination" -czf "$out/$archive.tar.gz" "$binary" LICENSE THIRD_PARTY_NOTICES.txt
+    tar -C "$destination" -czf "$out/$archive.tar.gz" "$binary" LICENSE THIRD_PARTY_NOTICES.txt sbom.cdx.json
   fi
 }
 # Build no more than two targets simultaneously.

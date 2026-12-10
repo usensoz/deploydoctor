@@ -34,3 +34,11 @@ func TestCorrelation(t *testing.T) {
 		t.Fatalf("correlated an unobserved process result: %+v", got)
 	}
 }
+
+func BenchmarkInvestigation(b *testing.B) {
+	findings := []d.Finding{d.New("NET001", d.Fail, "Port", "Occupied", "", ""), d.New("SYS002", d.Warn, "Memory", "64 MiB", "", "")}
+	b.ReportAllocs()
+	for b.Loop() {
+		Investigate(findings, Correlate(findings))
+	}
+}
