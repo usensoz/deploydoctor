@@ -9,7 +9,7 @@ import (
 	"github.com/usensoz/deploydoctor/internal/cli"
 )
 
-var version = "0.2.0-dev"
+var version = "0.2.0"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

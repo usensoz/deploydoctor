@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.2.0 development
+## 0.2.0 — 2026-12-10
 
 - Add manifest discovery, graph rendering, local configuration and security audits.
 - Add foreground incident recording, offline replay, named baselines and monitoring.
