@@ -29,6 +29,7 @@ var candidates = map[string]rule{
 	"ENV001": {"ROOT008", "Missing configuration may block startup.", "The service manager may inject the required variables.", "Check variable presence under the service identity without dumping values."},
 	"RUN001": {"ROOT009", "A required runtime may be unavailable.", "The application may bundle its own runtime.", "Check the runtime under the deployment identity."},
 	"RUN002": {"ROOT010", "A runtime version may be incompatible.", "The service may resolve a different executable.", "Compare the service runtime version with the manifest."},
+	"DKR006": {"ROOT018", "The container may be in a restart loop.", "Previous restarts may have occurred during planned maintenance.", "Observe the same container across intervals and compare exit reasons."},
 	"DKR003": {"ROOT011", "A container may be failing its startup or health checks.", "The container may be intentionally stopped.", "Inspect lifecycle and health transitions for the same container."},
 	"SYS002": {"ROOT012", "Low available memory may constrain the application.", "A short-lived allocation may explain this sample.", "Compare multiple samples with the application's memory requirements."},
 	"SYS003": {"ROOT013", "Low disk capacity may prevent deployment writes.", "Deployment data may use a different volume.", "Measure free bytes on the application's actual write volume."},
@@ -37,6 +38,7 @@ var candidates = map[string]rule{
 }
 
 func init() {
+	Catalog["DKR006"] = "Docker reports a currently restarting container with multiple cumulative restarts."
 	Catalog["ROOT017"] = "A gateway failure coincided with a configured TCP failure. Verify the upstream identity."
 	Catalog["ROOT016"] = "A finding worsened under the same configured scope since a recorded baseline."
 	for _, r := range candidates {
@@ -50,7 +52,7 @@ func Investigate(findings, roots []d.Finding) []Hypothesis {
 	}
 	for _, f := range findings {
 		r, ok := candidates[f.Code]
-		if !ok || f.Severity != d.Fail && !(f.Severity == d.Warn && (f.Code == "SYS002" || f.Code == "SYS003")) {
+		if !ok || f.Severity != d.Fail && !(f.Severity == d.Warn && (f.Code == "SYS002" || f.Code == "SYS003" || f.Code == "DKR006")) {
 			continue
 		}
 		if f.Code == "ENV001" && f.Kind != "environment" {

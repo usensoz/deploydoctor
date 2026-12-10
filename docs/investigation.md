@@ -48,7 +48,7 @@ Graph edges run from a consumer to its dependency. Nodes and edges retain source
 | ROOT016 | A worsening finding with a matching configuration fingerprint and a recorded baseline. |
 | ROOT017 | HTTP 502/504 together with a failed configured TCP probe. The upstream identity needs verification. |
 
-A hypothesis carries a stable ID, qualitative confidence, evidence, alternative explanations, components and verification/remediation steps. A pass on the same target and diagnostic code can count against a candidate. The correlation engine cannot establish causation from a timestamp. A single failed container sample cannot establish a crash loop. Repeated samples or startup indicators provide additional context.
+A hypothesis carries a stable ID, qualitative confidence, evidence, alternative explanations, components and verification/remediation steps. A pass on the same target and diagnostic code can count against a candidate. The correlation engine cannot establish causation from a timestamp. ROOT018 flags a possible restart loop only when Docker reports a restarting state and multiple cumulative restarts. A single failed container sample cannot establish a crash loop. Repeated samples or startup indicators provide additional context.
 
 The security audit checks selected credential-like markers without printing matches, world-writable dotenv/config files on Unix, supported Git index filenames and known risky Compose declarations. Examples include privileged mode, Docker socket mounts, root user, broad capabilities, TLS verification disabled, explicitly insecure cookies, Flask debugging, Redis plaintext and unrestricted port publications. A finding establishes a static declaration. Effective container policy, Windows ACLs, custom secret formats and network exposure need independent verification.
 
@@ -66,7 +66,7 @@ deploydoctor incident export --store ./private-state INCIDENT_ID > session.jsonl
 
 Limits are 16 retained sessions per store, four segments per session, at most 24 hours per recording and 32 named baselines. Retention is opt-in and applies to finished recordings when starting a new one. Filling the selected byte quota stops the recording. A plain watch keeps one previous scan, waits after each cycle and suppresses repeated severity states. Slow consumers apply backpressure.
 
-Baseline comparison cancels matching severity counts within code/target groups and calculates added, removed, recovered, regressed or changed observations. Incomplete scans make state changes unverified. A changed scope fingerprint prevents classification as a regression across configurations. Equal-severity resource variation is reported separately with a configurable tolerance, default 256 MiB. The report preserves runtime version evidence, while the state diff measures severity and does not compare arbitrary text or volatile PIDs.
+Baseline comparison cancels matching severity counts within code/target groups and calculates added, removed, recovered, regressed or changed observations. Incomplete scans make state changes unverified. A changed scope fingerprint prevents classification as a regression across configurations. Equal-severity resource variation is reported separately with a configurable tolerance, default 256 MiB. The baseline diff compares observed numeric runtime version sets, including older schema-1 report evidence. Missing observations stay unknown. The state diff excludes arbitrary text and volatile PIDs.
 
 ## Dashboard and exports
 

@@ -159,3 +159,17 @@ func TestCrashedWriterRecovery(t *testing.T) {
 		t.Fatal("stale session could not be removed")
 	}
 }
+
+func TestObservedRuntimeChange(t *testing.T) {
+	a, b := testSample(), testSample()
+	a.Report.Findings = []d.Finding{d.New("RUN002", d.Pass, "Go runtime", "Reported version: 1.26.0", "", "")}
+	b.Report.Findings = []d.Finding{d.New("RUN002", d.Pass, "Go runtime", "Reported version: 1.27.5", "", "")}
+	diff := Compare(a, b, 256)
+	if len(diff.Findings) != 0 || len(diff.Versions) != 1 || diff.Versions[0].After[0] != "1.27.5" {
+		t.Fatal(diff)
+	}
+	b.Report.Findings = nil
+	if len(Compare(a, b, 256).Versions) != 0 {
+		t.Fatal("missing version treated as an uninstall")
+	}
+}

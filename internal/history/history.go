@@ -3,6 +3,7 @@ package history
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -117,7 +118,12 @@ func ResourceMiB(f d.Finding) (uint64, bool) {
 	return v, ok && e == nil
 }
 
+type VersionChange struct {
+	Runtime       string `json:"runtime"`
+	Before, After []string
+}
 type Difference struct {
+	Versions      []VersionChange  `json:"runtime_version_changes"`
 	Findings      []Change         `json:"findings"`
 	Configuration string           `json:"configuration"`
 	Graph         string           `json:"graph"`
@@ -138,7 +144,14 @@ func fingerprint(a, b string) string {
 	return "changed"
 }
 func Compare(a, b Sample, tolerance uint64) Difference {
-	diff := Difference{Changes(a.Report, b.Report), fingerprint(a.Scope, b.Scope), fingerprint(a.Graph, b.Graph), []CapacityChange{}}
+	diff := Difference{Findings: Changes(a.Report, b.Report), Configuration: fingerprint(a.Scope, b.Scope), Graph: fingerprint(a.Graph, b.Graph), Capacity: []CapacityChange{}, Versions: []VersionChange{}}
+	for _, label := range []string{"Node.js", "Python", "Go", "Java", ".NET SDK"} {
+		before := observedVersions(a.Report, label)
+		after := observedVersions(b.Report, label)
+		if before != nil && after != nil && !slices.Equal(before, after) {
+			diff.Versions = append(diff.Versions, VersionChange{label, before, after})
+		}
+	}
 	if diff.Configuration == "changed" {
 		for j := range diff.Findings {
 			diff.Findings[j].State = "scope_changed"
@@ -158,4 +171,33 @@ func Compare(a, b Sample, tolerance uint64) Difference {
 		}
 	}
 	return diff
+}
+
+var numericVersion = regexp.MustCompile(`^[0-9]{1,8}(\.[0-9]{1,8}){0,2}$`)
+
+// v1 reports already contain sanitized numeric versions. Read both legacy and
+// current snapshots without treating an absent observation as an uninstall.
+func observedVersions(r report.Report, label string) []string {
+	for _, f := range r.Findings {
+		if f.Code != "RUN002" || !strings.HasPrefix(f.Title, label+" ") || len(f.Evidence) == 0 {
+			continue
+		}
+		raw, ok := strings.CutPrefix(f.Evidence[0], "Reported version: ")
+		if !ok {
+			continue
+		}
+		raw, _, _ = strings.Cut(raw, ";")
+		values := strings.Split(raw, ", ")
+		if len(values) > 64 {
+			return nil
+		}
+		for _, v := range values {
+			if !numericVersion.MatchString(v) {
+				return nil
+			}
+		}
+		slices.Sort(values)
+		return slices.Compact(values)
+	}
+	return nil
 }
